@@ -1,0 +1,190 @@
+{% extends 'layout.twig' %}
+
+{% block content %}
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ path_for('home') }}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{{ path_for('products') }}">Products</a></li>
+            {% if product.category %}
+                <li class="breadcrumb-item"><a href="{{ path_for('category.products', {'id': product.category.id}) }}">{{ product.category.name }}</a></li>
+            {% endif %}
+            <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- Product Images -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                {% if product.images is not empty %}
+                    <div id="productImageCarousel" class="carousel slide" data-bs-ride="carousel">
+                        <div class="carousel-inner">
+                            {% for image in product.images %}
+                                <div class="carousel-item {% if loop.first %}active{% endif %}">
+                                    <img src="data:image/png;base64,{{ image.imageData }}" class="d-block w-100 img-fluid" alt="{{ product.name }}">
+                                </div>
+                            {% endfor %}
+                        </div>
+                        {% if product.images|length > 1 %}
+                            <button class="carousel-control-prev" type="button" data-bs-target="#productImageCarousel" data-bs-slide="prev">
+                                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                                <span class="visually-hidden">Previous</span>
+                            </button>
+                            <button class="carousel-control-next" type="button" data-bs-target="#productImageCarousel" data-bs-slide="next">
+                                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                                <span class="visually-hidden">Next</span>
+                            </button>
+                        {% endif %}
+                    </div>
+                {% elseif product.image %}
+                    <img src="{{ product.image }}" class="card-img-top img-fluid" alt="{{ product.name }}">
+                {% else %}
+                    <div class="card-img-top bg-light text-center py-5">
+                        <i class="bi bi-image text-muted" style="font-size: 8rem;"></i>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Product Details -->
+        <div class="col-md-6">
+            <h1 class="mb-3">{{ product.name }}</h1>
+
+            {% if product.category %}
+                <div class="mb-3">
+                    <span class="badge bg-secondary">{{ product.category.name }}</span>
+                </div>
+            {% endif %}
+
+            <div class="mb-3">
+                <h2 class="text-primary">${{ product.price|number_format(2) }}</h2>
+            </div>
+
+            <div class="mb-4">
+                {% if product.stock > 0 %}
+                    <span class="badge bg-success">In Stock ({{ product.stock }} available)</span>
+                {% else %}
+                    <span class="badge bg-danger">Out of Stock</span>
+                {% endif %}
+            </div>
+
+            {% if product.description %}
+                <div class="mb-4">
+                    <h5>Description</h5>
+                    <p>{{ product.description|nl2br }}</p>
+                </div>
+            {% endif %}
+
+            {% if product.stock > 0 %}
+                <form id="add-to-cart-form" class="mb-4">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-auto">
+                            <label for="quantity" class="col-form-label">Quantity:</label>
+                        </div>
+                        <div class="col-auto">
+                            <input type="number" id="quantity" class="form-control" value="1" min="1" max="{{ product.stock }}">
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-primary" data-product-id="{{ product.id }}">
+                                <i class="bi bi-cart-plus"></i> Add to Cart
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            {% else %}
+                <div class="alert alert-warning">
+                    This product is currently out of stock. Please check back later.
+                </div>
+            {% endif %}
+
+            <div class="d-grid gap-2 d-md-block">
+                <a href="{{ path_for('products') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Products
+                </a>
+                {% if product.category %}
+                    <a href="{{ path_for('category.products', {'id': product.category.id}) }}" class="btn btn-outline-secondary">
+                        More in {{ product.category.name }}
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Products -->
+    {% if relatedProducts is defined and relatedProducts is not empty %}
+        <section class="mt-5">
+            <h3 class="mb-4">Related Products</h3>
+            <div class="row">
+                {% for relatedProduct in relatedProducts %}
+                    <div class="col-md-3 mb-4">
+                        <div class="card h-100">
+                            {% if relatedProduct.image %}
+                                <img src="{{ relatedProduct.image }}" class="card-img-top" alt="{{ relatedProduct.name }}">
+                            {% else %}
+                                <div class="card-img-top bg-light text-center py-4">
+                                    <i class="bi bi-image text-muted" style="font-size: 4rem;"></i>
+                                </div>
+                            {% endif %}
+                            <div class="card-body">
+                                <h5 class="card-title">{{ relatedProduct.name }}</h5>
+                                <p class="card-text text-primary fw-bold">${{ relatedProduct.price|number_format(2) }}</p>
+                            </div>
+                            <div class="card-footer bg-white border-top-0">
+                                <a href="{{ path_for('product.show', {'id': relatedProduct.id}) }}" class="btn btn-sm btn-outline-primary w-100">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}
+
+{% block javascripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const addToCartForm = document.getElementById('add-to-cart-form');
+
+        if (addToCartForm) {
+            addToCartForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const productId = this.querySelector('button').getAttribute('data-product-id');
+                const quantity = parseInt(document.getElementById('quantity').value);
+
+                if (isNaN(quantity) || quantity <= 0) {
+                    alert('Please enter a valid quantity');
+                    return;
+                }
+
+                fetch('{{ path_for('cart.add') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        product_id: productId,
+                        quantity: quantity
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Update cart count
+                        document.querySelector('.cart-count').textContent = data.cartCount;
+
+                        // Show success message
+                        alert('Product added to cart!');
+                    } else {
+                        alert(data.message || 'Error adding product to cart');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while adding the product to cart');
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

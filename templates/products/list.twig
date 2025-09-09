@@ -1,0 +1,209 @@
+{% extends 'layout.twig' %}
+
+{% block content %}
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1>
+                {% if category is defined %}
+                    Products in {{ category.name }}
+                {% else %}
+                    All Products
+                {% endif %}
+            </h1>
+        </div>
+        <div class="col-md-4">
+            <div class="input-group">
+                <select class="form-select" id="sort-products">
+                    <option value="name-asc">Name (A-Z)</option>
+                    <option value="name-desc">Name (Z-A)</option>
+                    <option value="price-asc">Price (Low to High)</option>
+                    <option value="price-desc">Price (High to Low)</option>
+                    <option value="newest">Newest First</option>
+                </select>
+                <button class="btn btn-outline-secondary" type="button" id="apply-sort">Sort</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Sidebar with filters -->
+        <div class="col-md-3 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Filters</h5>
+                </div>
+                <div class="card-body">
+                    <form action="" method="get" id="filter-form">
+                        <!-- Category filter -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Categories</label>
+                            <div class="list-group">
+                                {% for cat in allCategories|default([]) %}
+                                    <label class="list-group-item">
+                                        <input class="form-check-input me-1" type="checkbox" name="categories[]" value="{{ cat.id }}"
+                                            {% if category is defined and category.id == cat.id %}checked{% endif %}>
+                                        {{ cat.name }}
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Price range filter -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Price Range</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="number" class="form-control" name="min_price" placeholder="Min" min="0">
+                                </div>
+                                <div class="col-6">
+                                    <input type="number" class="form-control" name="max_price" placeholder="Max" min="0">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Apply Filters</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Product listing -->
+        <div class="col-md-9">
+            <div class="row">
+                {% if products is empty %}
+                    <div class="col-12">
+                        <div class="alert alert-info">
+                            No products found. Try adjusting your filters or search criteria.
+                        </div>
+                    </div>
+                {% else %}
+                    {% for product in products %}
+                        <div class="col-md-4 mb-4">
+                            <div class="card h-100">
+                                {% if product.images is defined and product.images is not empty %}
+                                    <img src="data:image/png;base64,{{ product.images.first.imageData }}" class="card-img-top" alt="{{ product.name }}">
+                                {% elseif product.image %}
+                                    <img src="{{ product.image }}" class="card-img-top" alt="{{ product.name }}">
+                                {% else %}
+                                    <div class="card-img-top bg-light text-center py-4">
+                                        <i class="bi bi-image text-muted" style="font-size: 4rem;"></i>
+                                    </div>
+                                {% endif %}
+                                <div class="card-body">
+                                    <h5 class="card-title">{{ product.name }}</h5>
+                                    <p class="card-text text-primary fw-bold">${{ product.price|number_format(2) }}</p>
+                                    {% if product.category %}
+                                        <span class="badge bg-secondary">{{ product.category.name }}</span>
+                                    {% endif %}
+                                    {% if product.stock > 0 %}
+                                        <span class="badge bg-success">In Stock</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Out of Stock</span>
+                                    {% endif %}
+                                </div>
+                                <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                    <a href="{{ path_for('product.show', {'id': product.id}) }}" class="btn btn-sm btn-outline-primary">View Details</a>
+                                    {% if product.stock > 0 %}
+                                        <button class="btn btn-sm btn-primary add-to-cart" data-product-id="{{ product.id }}">
+                                            <i class="bi bi-cart-plus"></i> Add
+                                        </button>
+                                    {% else %}
+                                        <button class="btn btn-sm btn-secondary" disabled>
+                                            <i class="bi bi-cart-plus"></i> Add
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <!-- Pagination -->
+            {% if totalPages > 1 %}
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if currentPage > 1 %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ currentPage - 1 }}" aria-label="Previous">
+                                    <span aria-hidden="true">&laquo;</span>
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">&laquo;</span>
+                            </li>
+                        {% endif %}
+
+                        {% for i in 1..totalPages %}
+                            <li class="page-item {{ i == currentPage ? 'active' : '' }}">
+                                <a class="page-link" href="?page={{ i }}">{{ i }}</a>
+                            </li>
+                        {% endfor %}
+
+                        {% if currentPage < totalPages %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ currentPage + 1 }}" aria-label="Next">
+                                    <span aria-hidden="true">&raquo;</span>
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">&raquo;</span>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Add to cart functionality
+        const addToCartButtons = document.querySelectorAll('.add-to-cart');
+        addToCartButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const productId = this.getAttribute('data-product-id');
+
+                fetch('{{ path_for('cart.add') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        product_id: productId,
+                        quantity: 1
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Update cart count
+                        document.querySelector('.cart-count').textContent = data.cartCount;
+
+                        // Show success message
+                        alert('Product added to cart!');
+                    } else {
+                        alert(data.message || 'Error adding product to cart');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while adding the product to cart');
+                });
+            });
+        });
+
+        // Sorting functionality
+        document.getElementById('apply-sort').addEventListener('click', function() {
+            const sortValue = document.getElementById('sort-products').value;
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('sort', sortValue);
+            window.location.href = currentUrl.toString();
+        });
+    });
+</script>
+{% endblock %}

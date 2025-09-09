@@ -1,0 +1,179 @@
+{% extends 'layout.twig' %}
+
+{% block content %}
+    <!-- Hero Section -->
+    <section class="hero-section py-5 bg-light rounded mb-4">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h1 class="display-4 fw-bold">Welcome to Our Online Shop</h1>
+                    <p class="lead">Discover amazing products at competitive prices.</p>
+                    <a href="/products" class="btn btn-primary btn-lg">Shop Now</a>
+                </div>
+                <div class="col-md-6">
+                    <img src="/images/hero-image.jpg" alt="Shop Hero" class="img-fluid rounded">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Featured Products -->
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Featured Products</h2>
+            <a href="/products" class="btn btn-outline-primary">View All</a>
+        </div>
+
+        <div class="row">
+            {% if featuredProducts is empty %}
+                <div class="col-12">
+                    <div class="alert alert-info">No featured products available at the moment.</div>
+                </div>
+            {% else %}
+                {% for product in featuredProducts %}
+                    <div class="col-md-4 col-lg-2 mb-4">
+                        <div class="card h-100">
+                            {% if product.images is defined and product.images is not empty %}
+                                <img src="data:image/png;base64,{{ product.images.first.imageData }}" class="card-img-top" alt="{{ product.name }}">
+                            {% elseif product.image %}
+                                <img src="{{ product.image }}" class="card-img-top" alt="{{ product.name }}">
+                            {% else %}
+                                <div class="card-img-top bg-light text-center py-4">
+                                    <i class="bi bi-image text-muted" style="font-size: 4rem;"></i>
+                                </div>
+                            {% endif %}
+                            <div class="card-body">
+                                <h5 class="card-title">{{ product.name }}</h5>
+                                <p class="card-text text-primary fw-bold">${{ product.price|number_format(2) }}</p>
+                            </div>
+                            <div class="card-footer bg-white border-top-0">
+                                <a href="/products/{{ product.id }}" class="btn btn-sm btn-outline-primary w-100">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Latest Products -->
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Latest Products</h2>
+            <a href="/products" class="btn btn-outline-primary">View All</a>
+        </div>
+
+        <div class="row">
+            {% if latestProducts is empty %}
+                <div class="col-12">
+                    <div class="alert alert-info">No products available at the moment.</div>
+                </div>
+            {% else %}
+                {% for product in latestProducts %}
+                    <div class="col-md-3 mb-4">
+                        <div class="card h-100">
+                            {% if product.images is defined and product.images is not empty %}
+                                <img src="data:image/png;base64,{{ product.images.first.imageData }}" class="card-img-top" alt="{{ product.name }}">
+                            {% elseif product.image %}
+                                <img src="{{ product.image }}" class="card-img-top" alt="{{ product.name }}">
+                            {% else %}
+                                <div class="card-img-top bg-light text-center py-4">
+                                    <i class="bi bi-image text-muted" style="font-size: 4rem;"></i>
+                                </div>
+                            {% endif %}
+                            <div class="card-body">
+                                <h5 class="card-title">{{ product.name }}</h5>
+                                <p class="card-text text-primary fw-bold">${{ product.price|number_format(2) }}</p>
+                                {% if product.category %}
+                                    <span class="badge bg-secondary">{{ product.category.name }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
+                                <a href="/products/{{ product.id }}" class="btn btn-sm btn-outline-primary">View Details</a>
+                                <button class="btn btn-sm btn-primary add-to-cart" data-product-id="{{ product.id }}">
+                                    <i class="bi bi-cart-plus"></i> Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Categories -->
+    <section class="mb-5">
+        <h2 class="mb-4">Shop by Category</h2>
+        <div class="row">
+            {% if categories is empty %}
+                <div class="col-12">
+                    <div class="alert alert-info">No categories available at the moment.</div>
+                </div>
+            {% else %}
+                {% for category in categories %}
+                    <div class="col-md-4 mb-4">
+                        <div class="card h-100">
+                            {% if category.image %}
+                                <img src="{{ category.image }}" class="card-img-top" alt="{{ category.name }}">
+                            {% else %}
+                                <div class="card-img-top bg-light text-center py-4">
+                                    <i class="bi bi-grid text-muted" style="font-size: 4rem;"></i>
+                                </div>
+                            {% endif %}
+                            <div class="card-body">
+                                <h5 class="card-title">{{ category.name }}</h5>
+                                {% if category.description %}
+                                    <p class="card-text">{{ category.description|slice(0, 100) }}{% if category.description|length > 100 %}...{% endif %}</p>
+                                {% endif %}
+                            </div>
+                            <div class="card-footer bg-white border-top-0">
+                                <a href="/categories/{{ category.id }}/products" class="btn btn-outline-primary w-100">Browse Products</a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Add to cart functionality
+        const addToCartButtons = document.querySelectorAll('.add-to-cart');
+        addToCartButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const productId = this.getAttribute('data-product-id');
+
+                fetch('/cart/add', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        product_id: productId,
+                        quantity: 1
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Update cart count
+                        document.querySelector('.cart-count').textContent = data.cartCount;
+
+                        // Show success message
+                        alert('Product added to cart!');
+                    } else {
+                        alert(data.message || 'Error adding product to cart');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while adding the product to cart');
+                });
+            });
+        });
+    });
+</script>
+{% endblock %}

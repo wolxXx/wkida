@@ -1,0 +1,66 @@
+volumes:
+  vol-database-mariadb:
+    name: "wkida-app-db-mariadb-volume"
+
+services:
+  mysql:
+    image: mariadb:11.7
+    platform: linux/amd64
+    security_opt:
+      - "seccomp=unconfined"
+    restart: always
+    container_name: "wkida-app-db"
+    ports:
+      - "127.0.0.1:$DB_PORT:3306"
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_USER: root
+      MARIADB_PASSWORD: root
+    volumes:
+      - vol-database-mariadb:/var/lib/mysql/
+      - ./docker-volumes/mysql/conf.d:/etc/mysql/conf.d
+      - ./docker-volumes/mysql/client.cnf:/etc/mysql/client.cnf
+      - ./docker-volumes/mysql/initdb.d:/docker-entrypoint-initdb.d
+    networks:
+      - wkida-network
+    healthcheck:
+      test: [ "CMD", "mariadb-admin", "--defaults-file=/etc/mysql/client.cnf", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+  web:
+    image: wolxxxy/php84:latest
+    restart: always
+    container_name: "wkida-app-web"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - ./docker-volumes/mysql/client.cnf:/etc/mysql/conf.d/client.cnf
+      - ./docker-volumes/apache/conf:/etc/apache2/sites-available/000-default.conf
+      - ./docker-volumes/apache/php.ini:/etc/php/8.3/cli/conf.d/30-custom.ini
+      - ./:/var/www
+    ports:
+      - "127.0.0.1:$WEB_PORT:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - wkida-network
+  selenium:
+    container_name: "wkida-app-selenium"
+    image: selenium/standalone-chrome
+    environment:
+      - SE_VNC_NO_PASSWORD=true
+      - VNC_NO_PASSWORD=1
+      - VNC_NO_PASSWORD=true
+    ports:
+      - "127.0.0.1:$DRIVER_PORT:4444"   # WebDriver
+      - "127.0.0.1:$NO_VNC_PORT:7900"   # noVNC
+      - "127.0.0.1:$VNC_PORT:5900"      # vnc port
+    networks:
+      - wkida-network
+
+networks:
+  wkida-network:
+    name: "wkida-network"
