@@ -9,7 +9,7 @@ cd "$HERE";
 source .env
 
 
-required_vars=("DB_PORT" "WEB_PORT" "DRIVER_PORT" "NO_VNC_PORT" "VNC_PORT")
+required_vars=("COMPOSE_PROJECT_NAME" "DB_PORT" "WEB_PORT")
 missing_vars=()
 
 for var_name in "${required_vars[@]}"; do
