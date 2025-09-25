@@ -44,7 +44,7 @@
 <div class="container">
     <h1 class="site-name">Wir kacken in dein Auto!</h1>
     <img src="/images/commingSoon.png" alt="Coming Soon" class="placeholder-image">
-    <p class="slogan">-garantiert beschissen-</p>
+    <p class="slogan">-Rolf Stuhlmacher: garantiert beschissen-</p>
 </div>
 </body>
 </html>
